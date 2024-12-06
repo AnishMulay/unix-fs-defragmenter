@@ -7,6 +7,7 @@
 #define SUPERBLOCK_SIZE 512
 #define N_DBLOCKS 10
 #define N_IBLOCKS 4
+#define UNUSED -1
 
 struct superblock {
     int blocksize;
@@ -33,7 +34,14 @@ struct inode {
     int i3block;
 };
 
-void relocate_indirect_blocks(FILE *input_fp, FILE *output_fp, int *block_pointer, struct superblock *sb, int *next_free_block, int depth);
+void read_boot_block(FILE *input_fp, FILE *output_fp, unsigned char *boot_block, size_t block_size);
+void copy_superblock(FILE *input_fp, FILE *output_fp);
+struct inode *read_inodes(FILE *input_fp, struct superblock *sb, int *num_inodes);
+void copy_blocks(FILE *input_fp, FILE *output_fp, int *block_pointer, struct superblock *sb, int *next_free_block);
+void handle_single_indirect_pointer(FILE *input_fp, FILE *output_fp, int *block_pointer, struct superblock *sb, int *next_free_block);
+void handle_double_indirect_pointer(FILE *input_fp, FILE *output_fp, int *block_pointer, struct superblock *sb, int *next_free_block);
+void handle_triple_indirect_pointer(FILE *input_fp, FILE *output_fp, int *block_pointer, struct superblock *sb, int *next_free_block);
+void copy_swap_space(FILE *input_fp, FILE *output_fp, struct superblock *sb, long file_size);
 void defragment(FILE *input_fp, FILE *output_fp);
 
 #endif

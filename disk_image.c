@@ -54,7 +54,7 @@ void handle_single_indirect_pointer(FILE *input_fp, FILE *output_fp, int *block_
     (*next_free_block)++;
 
     for (int i = 0; i < num_pointers; i++) {
-        if (pointers[i] != -1) {
+        if (pointers[i] != UNUSED) {
             copy_blocks(input_fp, output_fp, &pointers[i], sb, next_free_block);
         }
     }
@@ -79,7 +79,7 @@ void handle_double_indirect_pointer(FILE *input_fp, FILE *output_fp, int *block_
     (*next_free_block)++;
 
     for (int i = 0; i < num_pointers; i++) {
-        if (pointers[i] != -1) {
+        if (pointers[i] != UNUSED) {
             handle_single_indirect_pointer(input_fp, output_fp, &pointers[i], sb, next_free_block);
         }
     }
@@ -104,7 +104,7 @@ void handle_triple_indirect_pointer(FILE *input_fp, FILE *output_fp, int *block_
     (*next_free_block)++;
 
     for (int i = 0; i < num_pointers; i++) {
-        if (pointers[i] != -1) {
+        if (pointers[i] != UNUSED) {
             handle_double_indirect_pointer(input_fp, output_fp, &pointers[i], sb, next_free_block);
         }
     }
@@ -159,7 +159,7 @@ void defragment(FILE *input_fp, FILE *output_fp) {
         }
 
         for (int j = 0; j < N_DBLOCKS; j++) {
-            if (inodes[i].dblocks[j] != -1) {
+            if (inodes[i].dblocks[j] != UNUSED) {
                 fseek(input_fp, (BOOT_BLOCK_SIZE + SUPERBLOCK_SIZE) + (sb->data_offset * sb->blocksize) + (inodes[i].dblocks[j] * sb->blocksize), SEEK_SET);
                 fread(data_block, sb->blocksize, 1, input_fp);
                 fseek(output_fp, (BOOT_BLOCK_SIZE + SUPERBLOCK_SIZE) + (sb->data_offset * sb->blocksize)+ (next_free_block * sb->blocksize), SEEK_SET);
@@ -169,21 +169,21 @@ void defragment(FILE *input_fp, FILE *output_fp) {
         }
 
         for (int j = 0; j < N_IBLOCKS; j++) {
-            if (inodes[i].iblocks[j] != -1) {
+            if (inodes[i].iblocks[j] != UNUSED) {
                 int curr_free_block = next_free_block;
                 handle_single_indirect_pointer(input_fp, output_fp, &inodes[i].iblocks[j], sb, &next_free_block);
                 inodes[i].iblocks[j] = curr_free_block;
             }
         }
 
-        if(inodes[i].i2block != -1)
+        if(inodes[i].i2block != UNUSED)
         {
             int curr_free_block = next_free_block;
             handle_double_indirect_pointer(input_fp, output_fp, &inodes[i].i2block, sb, &next_free_block);
             inodes[i].i2block = curr_free_block;
         }
             
-        if(inodes[i].i3block != -1)
+        if(inodes[i].i3block != UNUSED)
         {
             int curr_free_block = next_free_block;
             handle_triple_indirect_pointer(input_fp, output_fp, &inodes[i].i3block, sb, &next_free_block);
@@ -199,19 +199,25 @@ void defragment(FILE *input_fp, FILE *output_fp) {
 
     copy_swap_space(input_fp, output_fp, sb, size);
 
-    // int swap_space = (size - (sb->blocksize * sb->swap_offset));
-    // unsigned char *ss_pointer = malloc(swap_space*sizeof(bytes));
+    int total_blocks = (sb->swap_offset - sb->data_offset);
+    for (int i = next_free_block; i < total_blocks; i++)
+    {
+        unsigned char free_block[sb->blocksize];
+        memset(free_block, 0, sb->blocksize);
+        
+        int next_block;
+        if(i == total_blocks-1) {
+            next_block = -1;
+        }
+        else {
+            next_block = i+1;
+        }
+        
+        memcpy(free_block, &next_block, sizeof(int));
 
-    // fseek(input_fp, (BOOT_BLOCK_SIZE + SUPERBLOCK_SIZE) + (sb->swap_offset * sb->blocksize), SEEK_SET);
-    // fread(ss_pointer, swap_space, 1, input_fp);
-    // fseek(output_fp, (BOOT_BLOCK_SIZE + SUPERBLOCK_SIZE) + (sb->swap_offset * sb->blocksize), SEEK_SET);
-    // fwrite(inodes, sizeof(struct inode), num_inodes, output_fp);
-
-    for (int i = next_free_block; i < (sb->blocksize * sb->data_offset); i++) {
-        memset(data_block, 0, sb->blocksize);
-        *((int *)data_block) = (i == ((sb->blocksize * sb->data_offset) - 1)) ? -1 : i + 1;
-        fseek(output_fp, BOOT_BLOCK_SIZE + sb->data_offset * sb->blocksize + i * sb->blocksize, SEEK_SET);
-        fwrite(data_block, sb->blocksize, 1, output_fp);
+        int block_offset = BOOT_BLOCK_SIZE + SUPERBLOCK_SIZE + (sb->data_offset + i) * sb->blocksize;
+        fseek(output_fp, block_offset, SEEK_SET);
+        fwrite(free_block, sb->blocksize, 1, output_fp);
     }
 
     free(inodes);
