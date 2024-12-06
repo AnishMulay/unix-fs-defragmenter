@@ -1,13 +1,14 @@
-#ifndef DISK_IMAGE_H
-#define DISK_IMAGE_H
+#ifndef DISK_H
+#define DISK_H
 
+#include<stdio.h>
+
+#define BOOT_BLOCK_SIZE 512
+#define SUPERBLOCK_SIZE 512
 #define N_DBLOCKS 10
 #define N_IBLOCKS 4
-#define BOOT_BLOCK_SIZE 512
-#define SUPER_BLOCK_SIZE 512
 
-struct superblock
-{
+struct superblock {
     int blocksize;
     int inode_offset;
     int data_offset;
@@ -16,8 +17,7 @@ struct superblock
     int free_block;
 };
 
-struct inode
-{
+struct inode {
     int next_inode;
     int protect;
     int nlink;
@@ -33,13 +33,7 @@ struct inode
     int i3block;
 };
 
-void read_disk_image(FILE *fp, unsigned char *buffer);
-void write_disk_image(FILE *fp, unsigned char *buffer);
-void defragment(unsigned char *old_buffer, unsigned char *new_buffer, long size);
-int read_int_from_offset(unsigned char *buffer, int offset);
-void write_int_to_offset(unsigned char *buffer, int offset, int value);
-void read_superblock(unsigned char *buf, struct superblock *sb);
-void write_superblock(unsigned char *buf, struct superblock *sb);
-void copy_block(unsigned char *old_buf, unsigned char *new_buf, int old_block, int new_block, struct superblock *sb);
+void relocate_indirect_blocks(FILE *input_fp, FILE *output_fp, int *block_pointer, struct superblock *sb, int *next_free_block, int depth);
+void defragment(FILE *input_fp, FILE *output_fp);
 
 #endif

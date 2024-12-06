@@ -1,39 +1,33 @@
-# Compiler settings
+# Compiler and flags
 CC = gcc
-CFLAGS = -std=c11 -O0 -g
+CFLAGS = -std=c11 -O0 -g -Wall
 
-# Directories
-INPUT_DIR = images_frag
-OUTPUT_DIR = output_defrag
-
-# Source file
-SRCS = defrag.c
+# Target executable
 TARGET = defrag
 
-# Test images
-INPUT_IMAGES = $(wildcard $(INPUT_DIR)/disk_frag_*)
-OUTPUT_IMAGES = $(patsubst $(INPUT_DIR)/disk_frag_%, $(OUTPUT_DIR)/disk_defrag_%, $(INPUT_IMAGES))
+# Source and header files
+SRCS = defrag.c disk_image.c
+HEADERS = disk_image.h
+OBJS = $(SRCS:.c=.o)
 
-# Main build target
-$(TARGET): $(SRCS)
-	$(CC) $(CFLAGS) -o $@ $(SRCS)
+# Default target
+all: $(TARGET)
 
-# Create output directory
-$(OUTPUT_DIR):
-	mkdir -p $(OUTPUT_DIR)
+# Linking the object files to create the executable
+$(TARGET): $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $(OBJS)
 
-# Test target to process all images
-test: $(TARGET) $(OUTPUT_DIR) $(OUTPUT_IMAGES)
+# Compiling .c files into .o files, with dependencies on headers
+%.o: %.c $(HEADERS)
+	$(CC) $(CFLAGS) -c $< -o $@
 
-# Rule to process each image
-$(OUTPUT_DIR)/disk_defrag_%: $(INPUT_DIR)/disk_frag_%
-	./$(TARGET) $<
-	mv disk_defrag $@
+# Run the program with a sample input
+run: $(TARGET)
+	./$(TARGET) images_frag/disk_frag_2
 
-# Clean target
+# Clean up
 clean:
-	rm -f $(TARGET)
-	rm -f disk_defrag
-	rm -rf $(OUTPUT_DIR)
+	rm -f $(OBJS) $(TARGET)
 
-.PHONY: test clean
+# Phony targets
+.PHONY: all clean run

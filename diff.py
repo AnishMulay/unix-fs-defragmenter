@@ -5,7 +5,7 @@ def match_pct(actual, expected):
         actualContent = file.read()
     with open(expected, mode='rb') as file:
         expectedContent = file.read()
-    diff_count = 0
+    diff_count = 0.0
     for i in range(0, min(len(actualContent), len(expectedContent))):
         if actualContent[i] != expectedContent[i]:
             diff_count += 1
