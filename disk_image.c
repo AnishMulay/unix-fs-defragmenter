@@ -20,10 +20,10 @@ void copy_superblock(FILE *input_fp, FILE *output_fp) {
 
 struct inode *read_inodes(FILE *input_fp, struct superblock *sb, int *num_inodes) {
     *num_inodes = (sb->data_offset - sb->inode_offset) * (sb->blocksize / sizeof(struct inode));
-    struct inode *inodes = malloc(*num_inodes * sizeof(struct inode));
+    struct inode *inode_table = malloc(*num_inodes * sizeof(struct inode));
     fseek(input_fp, 1024 + (sb->blocksize * sb->inode_offset), SEEK_SET);
-    fread(inodes, sizeof(struct inode), *num_inodes, input_fp);
-    return inodes;
+    fread(inode_table, sizeof(struct inode), *num_inodes, input_fp);
+    return(inode_table);
 }
 
 void copy_blocks(FILE *input_fp, FILE *output_fp, int *block_pointer, struct superblock *sb, int *next_free_block) {
@@ -136,8 +136,14 @@ void defragment(FILE *input_fp, FILE *output_fp) {
 
     unsigned char *old;
     old = malloc(size);
-    size_t bytes =  fread(old,size,1,input_fp);
-    printf("File size is: %ld\n", size);
+    if (!old) {
+        return;
+    }
+
+    if (fread(old, size, 1, input_fp) != 1) {
+        free(old);
+        return;
+    }
 
     unsigned char boot_block[BOOT_BLOCK_SIZE];
     read_boot_block(input_fp, output_fp, boot_block, BOOT_BLOCK_SIZE);
@@ -222,4 +228,5 @@ void defragment(FILE *input_fp, FILE *output_fp) {
 
     free(inodes);
     free(data_block);
+    free(old);
 }
